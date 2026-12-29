@@ -18,10 +18,22 @@ Newest first. Each entry: date, what changed, what was learned, what's next.
 - SDK: the fork's main at 296844d (2026-10-26: eon merged after EoN, PGR1 and PGR2 smoke and PGR1's frame check);
   task branch `eon`
 - Smoke: scripts/smoke.sh: SMOKE OK (2026-10-26). Soak: 30 minutes, no traps, memory flat
-- SDK pin: the fork's main 068400d (2026-11-21). Next release: #37 (the launcher starts the game by itself, for
+- SDK pin: Langeboi's fork, branch claude/project-thread-gxgk4u 416f8aa (2026-12-29; db977b4 and three commits); before it hk21x's
+  main 068400d (2026-11-21). Next release: #37 (the launcher starts the game by itself, for
   Steam Big Picture) and the menus' red pointer. #33, #35, #27, #28, the stale pointers' fixes and the update's
   retried move are in 1.3.2
 ## Log
+
+### 2026-12-29 - Langeboi's fork: its own SDK, a Zen 2 build and two SDK fixes (branch claude/project-thread-gxgk4u)
+- The SDK comes from Langeboi/XboxXBERecomp (.gitmodules, CMakeLists.txt), pinned at 416f8aa: 21 commits newer than 068400d
+  (controllers read on their own thread among them) and three of the fork's own.
+- SDK: the Language option was never saved, because the runtime wrote its own "language" key first and insert keeps the
+  first value. Every file write is flushed: a relaunch between the two exes ends with _Exit, which drops buffered
+  data. That is a possible cause of the lost saves (upstream issue 47), not confirmed.
+- build-ryzen.bat: build.bat with -march=znver2 -ffp-contract=off, and profiles/rtx3080-4k.toml as the first settings.
+- Evidence: xbe_symbols and xbe_recomp build on Linux; every runtime, common, game and driving source passes wincheck
+  for both images, with image_symbols.h written from the configs (no disc here). Not done: a Windows build, smoke, play.
+- Next: build-ryzen.bat on the player's PC; the language kept over a restart; saves over a change of exe. Then main.
 
 ### 2026-12-02 - #42: the driving missions' views a third too thin at 16:9 (branch issue-42-driving-fov)
 - Reported (DanKorell, 1920x1080): in Peru's car and Egypt's bike levels Bond looks thin and the car's wheels taller
