@@ -23,6 +23,23 @@ Newest first. Each entry: date, what changed, what was learned, what's next.
   retried move are in 1.3.2
 ## Log
 
+### 2026-12-29 - Modern aiming on a controller (branch claude/project-thread-x48ujt)
+- Lange asked for modern stick aiming on an Xbox pad. Free aim was the keyboard and mouse's alone.
+- src/common/pad_aim.cpp, from GameInfo::pad: LT is free aim's right button and RT its left (eon::AimButtons), LT kept
+  from the game, whose lock it is. The right stick's click while aiming gives the game its LT, until LT is let go or it
+  is clicked again, or 0.4 s without a lock. What LT does is settled as it is pressed: on a mounted gun, aiming a
+  gadget, or outside the follow, cover and rope cameras it stays the game's.
+- The right stick turns the camera through the mouse's path (src/game/mouse.cpp, camera.cpp): 200 degrees a second
+  across and 130 up and down at 100%, squared, half as fast while aiming, half as fast again after a quarter second at
+  full throw from the hip. Locked on, scoped or on a mounted gun the stick is the game's.
+- Slowdown (free_aim.cpp NearTarget): down to 55% on the target the game has in view (0x1510F0). Inferred, not
+  measured: that it answers with no lock held (FINDINGS: the passive crosshair asks it), and its place at +0xB0 as Bond's.
+- Options pad_free_aim (on), pad_look_speed, pad_aim_speed, pad_aim_slowdown; PC Settings has a Controller page.
+  EON_PAD_AIM=0/1 headless.
+- Evidence: the changed files pass clang's syntax check for Linux and mingw, Europe and USA. The trigger, lock and stick
+  logic run alone against scripted input. NOT run in the game (no disc here): no smoke test, no Windows build.
+- Next: Windows play test (aim, hip fire, lock on, wall cover, the rope, a sniper scope, a mounted gun, a gadget), then smoke.
+
 ### 2026-12-02 - #42: the driving missions' views a third too thin at 16:9 (branch issue-42-driving-fov)
 - Reported (DanKorell, 1920x1080): in Peru's car and Egypt's bike levels Bond looks thin and the car's wheels taller
   than wide.

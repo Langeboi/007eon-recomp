@@ -10,6 +10,9 @@
 // camera_follow off that is held back while the mouse plays, and the camera moves with Bond (src/game/free_aim.cpp), so
 // his sidestep does not turn the view; nor does the update's easing of the height back to rest while he moves. The recentre button's swing (+0xBC) still runs.
 //
+// A controller with modern aiming (src/common/pad_aim.cpp) turns the cameras on foot, in cover and on the rope the same
+// way: "the mouse" there is its right stick too (DirectLook), turned into degrees in src/game/mouse.cpp.
+//
 // The update ignores the stick while Bond is locked on, aiming a gadget and the like (the checks below are its own):
 // then the right stick moves the lock's dot, so the mouse goes to the stick (src/game/mouse.cpp) instead.
 #include <algorithm>
@@ -21,6 +24,7 @@
 #include "core/input.h"
 #include "kernel/kernel.h"
 #include "xdk/hle.h"
+#include "common/pad_aim.h"
 #include "common/release.h"
 
 namespace eon {
@@ -47,6 +51,9 @@ constexpr float kTiltLimit = 70, kTiltBias = 15;  // the game's height limit (0x
 // the height the mouse holds while it plays (below), and the correction for the game's easing back to rest
 float g_tilt_want = 0, g_tilt_bias = 0;
 bool g_tilt_held = false;
+
+// what turns the camera directly is in use
+bool DirectLook() { return input::UsingKeyboard() || eon::PadPlays(); }
 
 int64_t NowMs() {
     using namespace std::chrono;
@@ -89,7 +96,7 @@ X86_FUNC(EON_FN(001D1C70, 001D14A0)) {
     bool keep = false;  // the mouse plays and the camera does not follow Bond's moves
     uint32_t bond = kernel::R32(mode) == kFollowCamera
                         ? Ask(ctx, kernel::R32(kPlayers), kBondOf, {kernel::R32(mode + 0x44)}) : 0;
-    if (bond && kernel::R32(bond + kPlayerIndex) == 0 && input::UsingKeyboard() && !IgnoresStick(ctx, mode, bond)) {
+    if (bond && kernel::R32(bond + kPlayerIndex) == 0 && DirectLook() && !IgnoresStick(ctx, mode, bond)) {
         eon::camera_takes_mouse_ms = NowMs();
         keep = !eon::camera_follow;
         float turn = eon::mouse_turn.exchange(0), tilt = eon::mouse_tilt.exchange(0);
@@ -148,7 +155,7 @@ X86_EXTERN_FUNC(EON_ORIG(001AECD0, 001AE500));
 X86_FUNC(EON_FN(001AECD0, 001AE500)) {
     uint32_t mode = ctx.ecx;
     uint32_t bond = Ask(ctx, kernel::R32(kPlayers), kBondOf, {kernel::R32(mode + 0x44)});
-    if (bond && kernel::R32(bond + kPlayerIndex) == 0 && input::UsingKeyboard() &&
+    if (bond && kernel::R32(bond + kPlayerIndex) == 0 && DirectLook() &&
         !(Ask(ctx, bond, kAiming, {}) & 0xFF) && !kernel::R32(bond + 0xD04) && !kernel::G<uint8_t>(bond + 0x10F3)) {
         eon::camera_takes_mouse_ms = NowMs();
         float turn = eon::mouse_turn.exchange(0), tilt = eon::mouse_tilt.exchange(0);
@@ -184,7 +191,7 @@ X86_FUNC(EON_FN(001B12D0, 001B0B00)) {
     constexpr float kRopeAcross = 60, kRopeUp = 30;
     uint32_t mode = ctx.ecx;
     uint32_t bond = Ask(ctx, kernel::R32(kPlayers), kBondOf, {kernel::R32(mode + 0x44)});
-    const bool mouse = bond && kernel::R32(bond + kPlayerIndex) == 0 && input::UsingKeyboard() &&
+    const bool mouse = bond && kernel::R32(bond + kPlayerIndex) == 0 && DirectLook() &&
                        !(!kernel::G<uint8_t>(bond + 0x10F2) && (Ask(ctx, bond, kAiming, {}) & 0xFF)) &&
                        !kernel::R32(bond + 0xD04) && !kernel::G<uint8_t>(bond + 0x10F3);
     if (!mouse) return EON_ORIG(001B12D0, 001B0B00)(ctx, base);

@@ -31,6 +31,8 @@
 
 namespace eon {
 extern bool skip_intro, modern_buttons, driving_60fps, hide_hud, slow_motion_blend, camera_follow;
+extern bool pad_free_aim, pad_aim_slowdown;    // src/common/pad_aim.cpp
+extern uint32_t pad_look_speed, pad_aim_speed;
 extern uint32_t fov_percent, aim_sensitivity, aim_raise, free_aim_sensitivity;
 }
 
@@ -237,6 +239,19 @@ const Page kPages[] = {
            eon::aim_raise = uint32_t(std::clamp(int(eon::aim_raise) + d, 0, 20));
            app::Save();
        }}}},
+    {"Controller",
+     {FLAG("Modern aiming", eon::pad_free_aim),
+      {"Camera speed", [] { return std::to_string(eon::pad_look_speed) + "%"; },
+       [](int d) {
+           eon::pad_look_speed = uint32_t(std::clamp(int(eon::pad_look_speed) + d * 10, 10, 500));
+           app::Save();
+       }},
+      {"Speed while aiming", [] { return std::to_string(eon::pad_aim_speed) + "%"; },
+       [](int d) {
+           eon::pad_aim_speed = uint32_t(std::clamp(int(eon::pad_aim_speed) + d * 5, 10, 200));
+           app::Save();
+       }},
+      FLAG("Slow down on targets", eon::pad_aim_slowdown)}},
 };
 constexpr int kPageCount = int(sizeof(kPages) / sizeof(kPages[0]));
 int g_page = 0;

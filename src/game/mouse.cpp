@@ -8,6 +8,9 @@
 // kDegreesPerCount at 100% sensitivity. Otherwise (the lock's dot, the scope, mounted guns) its movement
 // (input::TakeMouse, a rate in full deflections) is added to the right stick there, after the curve and the clamp,
 // scaled by the aim sensitivity. While free aim aims (the right button) the camera's turn is scaled by its own setting. The game flips the stick's y (up is negative here).
+//
+// A controller with modern aiming (src/common/pad_aim.cpp): while the camera takes it, its right stick turns the camera
+// by PadLook's degrees and the game reads that stick at rest; otherwise (a lock, a scope, a mounted gun) it is the game's.
 #include "app/app.h"
 #include "core/input.h"
 #include "kernel/kernel.h"
@@ -17,6 +20,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstring>
+#include "common/pad_aim.h"
 #include "common/release.h"
 
 namespace eon {
@@ -57,6 +61,25 @@ X86_EXTERN_FUNC(EON_ORIG(0001BC90, 0001BA50));
 X86_FUNC(EON_FN(0001BC90, 0001BA50)) {
     uint32_t port = kernel::R32(ctx.esp + 4), out = ctx.esi;
     EON_ORIG(0001BC90, 0001BA50)(ctx, base);
+    if (port == 0 && eon::PadPlays()) {
+        static auto last = std::chrono::steady_clock::now();
+        auto now = std::chrono::steady_clock::now();
+        float dt = std::clamp(std::chrono::duration<float>(now - last).count(), 0.0f, 0.1f);
+        last = now;
+        float right, up, mx, my;
+        input::TakeMouse(mx, my);  // not in use: nothing kept for when it is
+        eon::PadLook(dt, eon::FreeAimAiming(), right, up);
+        if (NowMs() - eon::camera_takes_mouse_ms < 250 && !eon::scoped) {
+            eon::mouse_turn = eon::mouse_turn - right;
+            eon::mouse_tilt = eon::mouse_tilt + up;
+            kernel::W32(out + 8, 0);
+            kernel::W32(out + 12, 0);
+        } else {
+            eon::mouse_turn = 0;
+            eon::mouse_tilt = 0;
+        }
+        return;
+    }
     float cx, cy, x, y;
     if (port != 0 || !Take(cx, cy, x, y)) return;
     // the camera's for 250 ms after it last took it, but not once a scope is up: its first quarter second went to the
