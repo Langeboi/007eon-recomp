@@ -45,7 +45,7 @@ for /f "tokens=*" %%v in ('clang++ --version ^| findstr /i version') do echo    
 
 rem symbols
 echo [2/3] XDK symbols
-cmake --preset release >nul || goto :fail
+cmake --preset release %EON_CMAKE_ARGS% >nul || goto :fail
 findstr /b /l /c:"[symbols]" config\game.toml >nul 2>nul && echo       config\game.toml already written && goto :game
 cmake --build out\build\release --target xbe_symbols >nul || goto :fail
 rem the configure step wrote where the SDK is

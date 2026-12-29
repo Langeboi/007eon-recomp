@@ -69,7 +69,7 @@ anti-aliasing and sharpening layered on top of the game's own picture.
 | **Sharper graphics** | Render scale, MSAA up to 8x, FXAA or SMAA, sharpening, anisotropic filtering, and sharp text and HUD pictures. |
 | **PC Settings in the game** | Options > **PC Settings** in the main menu and the pause menu, in the game's own style. Everything is also in the F1 window and `settings.toml`. |
 | **Mouse and keyboard** | Direct mouse aiming, free aim with a crosshair (from the hip, in wall cover, on the rope, through a scope), a small round lock-on dot, rebindable keys and button prompts that show your keys. |
-| **Controllers** | Xbox, PlayStation and Switch pads with hot plugging and rumble. Modern button pictures show today's Xbox pad. |
+| **Controllers** | Modern aiming on foot (LT aims over the shoulder, the right stick turns the camera directly), Xbox, PlayStation and Switch pads with hot plugging and rumble. Modern button pictures show today's Xbox pad. |
 | **Achievements** | 39 achievements (every mission, medals, 00 Agent, Bond moments) with pop-ups and a list in the settings window. |
 | **Quality of life** | Skip intro movies, field of view, Hide HUD, Quit Game in the main menu, smooth slow motion in the driving missions, a shader cache against stutter, F12 screenshots. |
 | **Both releases** | The European discs and the USA disc, each recompiled with its own configuration. |
@@ -110,6 +110,7 @@ row turns the page, left and right (or a click) change a value.
 | **Display** | Display mode, resolution, vertical sync, aspect |
 | **Graphics** | Render scale, MSAA, edge smoothing (FXAA, SMAA), anisotropic filter, frame rate cap, show FPS, sharp text and HUD, renderer |
 | **Mouse** | Keyboard play, mouse look, invert mouse, mouse sensitivity, aim sensitivity, sensitivity while aiming, camera follows movement, aim height |
+| **Controller** | Modern aiming, camera speed, speed while aiming, slow down on targets |
 
 The main menu shows four settings a page, the pause menu seven. **F1** opens the settings window over the game, with
 the same settings and more: free aim, the lock-on dot, key bindings, the monitor and the controller options.
@@ -172,8 +173,8 @@ On foot (two keys per input, rebindable in F1 > Controls):
 | Move | W A S D | left stick |
 | Look and aim | mouse | right stick |
 | Fire | left mouse button | RT |
-| Aim (free aim) | right mouse button | |
-| Lock on | middle mouse button (hold) | LT |
+| Aim (free aim) | right mouse button | LT |
+| Lock on | middle mouse button (hold) | right stick click while aiming (LT with modern aiming off) |
 | Zoom a scope or a mounted gun | mouse wheel | |
 | Reload (free aim) | R | |
 | Action, jump, confirm | Space, Enter | A |
@@ -192,6 +193,11 @@ On foot (two keys per input, rebindable in F1 > Controls):
 With free aim (on by default for the mouse) shots go to a crosshair in the middle of the view, also from the hip; in
 wall cover, at its edge, the right button leans out to aim; on the rope the mouse turns the view down the wall. In the
 menus the mouse shows a pointer: point and click, the wheel scrolls, the right button goes back.
+
+A controller plays the same way with **Modern aiming (controller)**, on by default: hold LT to aim, RT fires at the
+crosshair, and the stick slows a little as the crosshair passes an enemy (it never moves the aim by itself). Click the
+right stick while aiming to lock on as the game does, until LT is let go or it is clicked again. Turn it off for the
+console's controls, where LT locks on. The driving missions are not changed.
 
 The driving missions have keys of their own:
 
@@ -275,6 +281,10 @@ launcher:
 - `launcher.log` the launcher's log (send it with any problem)
 
 To remove everything, delete the launcher and its `EoN` folder (keep `play\hdd` if you want your saves).
+
+**Couchbox:** a build from source puts `couchbox.json` and two pictures beside `EoN.exe`, so
+[Couchbox](https://github.com/Langeboi/couchbox) can list the game. For a launcher install, copy the three files from
+`couchbox\` into `play\`.
 
 ## FAQ
 <sup>[(Back to top)](#table-of-contents)</sup>

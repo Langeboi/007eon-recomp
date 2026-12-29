@@ -17,6 +17,9 @@
 // On the rope (A Long Way Down) the same from the rappel's camera, which the mouse turns (src/game/camera.cpp): the
 // view over his shoulder, the crosshair, the shots to it, his shoulders to the view; he is not turned (below).
 //
+// A controller plays the same with LT to aim and RT to fire (src/common/pad_aim.cpp): "the right button" and "the left
+// button" below are those too (eon::AimButtons).
+//
 // EON_FREE_AIM (headless, no mouse): 0 off, 1 on, 2 on with a button held.
 #include <algorithm>
 #include <atomic>
@@ -32,6 +35,7 @@
 #include "kernel/kernel.h"
 #include "kernel/memory.h"
 #include "xdk/hle.h"
+#include "common/pad_aim.h"
 #include "common/release.h"
 #ifdef _WIN32
 #include "imgui.h"
@@ -66,6 +70,8 @@ constexpr uint32_t kMatrix = 0x70;  // three rows of 16 bytes, forward first
 constexpr uint32_t kPosition = 0xB0;
 constexpr uint32_t kBoom = 0x80;      // the chase camera's position
 constexpr uint32_t kLockedOn = EON_VA(0x151EC0, 0x151730);       // thiscall on Bond
+constexpr uint32_t kAiming = EON_VA(0x148EF0, 0x148760);         // thiscall on Bond: locked on, the lock held
+constexpr uint32_t kLockTarget = EON_VA(0x1510F0, 0x150960);     // thiscall on Bond: his target in view, 0 none
 constexpr uint32_t kMounted = EON_VA(0x1500B0, 0x14F920);        // thiscall on Bond: on a mounted gun
 constexpr uint32_t kZoomable = EON_VA(0x14B640, 0x14AEB0);       // thiscall on Bond: a weapon with a scope
 constexpr uint32_t kAnglesToMatrix = EON_VA(0xF0A90, 0xF0610);   // cdecl (angles, matrix out)
@@ -224,12 +230,39 @@ bool ScopeView(X86Context& ctx, uint32_t mode) {
     return yes;
 }
 
-// free aim plays for Bond now: the setting, the keyboard and mouse, his camera, no lock and no mounted gun
+// free aim's input is in use: its setting with the keyboard and mouse, or the controller's own (pad_free_aim)
+bool FreeAimInput() { return eon::PadPlays() || (eon::free_aim && input::UsingKeyboard()); }
+
+// free aim plays for Bond now: the setting and its input, his camera, no lock and no mounted gun
 bool Plays(X86Context& ctx, uint32_t bond) {
     if (bond != g_bond) return false;  // player 1, whom the mouse plays (his update, below)
     int forced = Forced();
-    if (forced == 0 || (forced < 0 && (!eon::free_aim || !input::UsingKeyboard()))) return false;
+    if (forced == 0 || (forced < 0 && !FreeAimInput())) return false;
     return Camera(bond) && !AskBond(ctx, bond, kLockedOn) && !AskBond(ctx, bond, kMounted);
+}
+
+// How near the crosshair is to the target the game has in view (what its lock would take), 0 to 1: the controller's
+// stick slows by it (PadLook). The shot's line against the target's place: across, within a body's width, or a degree
+// and a half far off; up and down loosely, as the place may be its feet or its middle
+float NearTarget(X86Context& ctx, uint32_t bond, uint32_t cam) {
+    constexpr float kAcross = 45, kUpDown = 130, kFarSlope = 0.026f;
+    uint32_t keep = ctx.ecx;
+    ctx.ecx = bond;
+    uint32_t target = kernel::CallGuest(ctx, kLockTarget, {});
+    ctx.ecx = keep;
+    if (!target || target == bond || !mem::IsCommitted(target) || !mem::IsCommitted(target + kPosition + 12)) return 0;
+    float pitch = ViewPitch(cam) * kRadians, yaw = kernel::G<float>(cam + 0xD4) * kRadians, shoulder = g_shoulder;
+    float cp = std::cos(pitch), cy = std::cos(yaw), sy = std::sin(yaw);
+    float x = kernel::G<float>(target + kPosition) - (kernel::G<float>(cam + 0xC0) + sy * shoulder);
+    float y = kernel::G<float>(target + kPosition + 4) - (kernel::G<float>(cam + 0xC4) - cy * shoulder);
+    float z = kernel::G<float>(target + kPosition + 8) - kernel::G<float>(cam + 0xC8);
+    float ahead = x * cy + y * sy;  // on the level
+    if (!(ahead > 50) || cp < 0.1f) return 0;
+    float across = std::fabs(x * sy - y * cy), off = std::fabs(z + ahead * std::sin(pitch) / cp);
+    float wide = std::max(kAcross, ahead * kFarSlope);
+    if (!(across < wide) || !(off < kUpDown + ahead * kFarSlope)) return 0;
+    float t = 1 - across / wide;
+    return t * t * (3 - 2 * t);
 }
 
 void DrawCrosshair(double) {
@@ -365,7 +398,7 @@ X86_FUNC(EON_FN(00156E50, 001566C0)) {
     bool mounted = AskBond(ctx, bond, kMounted);
     ctx.ecx = bond;
     bool scope = plays && ScopeView(ctx, mode);
-    uint32_t buttons = Forced() == 2 ? 3 : input::MouseButtons();
+    uint32_t buttons = Forced() == 2 ? 3 : eon::AimButtons();
     // a weapon with a scope (a zoom, not a mounted gun's): the right button is its scope, as the lock's tap (LT, let go)
     // opens it and taps again close it (0x153810): tapped here on its press and on its let go, through
     // src/common/menu_mouse.cpp; free aim's own aim is left out for it (Harry: the Dragunov aimed over the shoulder)
@@ -375,7 +408,7 @@ X86_FUNC(EON_FN(00156E50, 001566C0)) {
     bool flagged = gun_zoom && !mounted && (kernel::G<uint8_t>(gun_zoom + 0x10) || (kernel::R32(gun_zoom + 0x40) & 1));
     if (!gun_zoom || mounted) eon::scope_by_right = false;
     int forced = Forced();
-    if (gun_zoom && !mounted && (forced > 0 || (forced < 0 && eon::free_aim && input::UsingKeyboard()))) {
+    if (gun_zoom && !mounted && (forced > 0 || (forced < 0 && FreeAimInput()))) {
         static bool right_was = false;
         bool right = buttons & 2;
         if (right && !right_was && !flagged && !eon::scope_by_right) {  // its let go: src/common/menu_mouse.cpp
@@ -400,7 +433,7 @@ X86_FUNC(EON_FN(00156E50, 001566C0)) {
     {
         uint32_t action = kernel::R32(bond + 0x11B0);
         int forced = Forced();
-        bool mouse = forced > 0 || (forced < 0 && eon::free_aim && input::UsingKeyboard());
+        bool mouse = forced > 0 || (forced < 0 && FreeAimInput());
         bool cover = action && kernel::R32(action + 0x1AC) == kCoverStance && kind == kCoverCamera;
         static bool right_was = false;
         bool right = mouse && cover && (buttons & 2);
@@ -430,6 +463,14 @@ X86_FUNC(EON_FN(00156E50, 001566C0)) {
     const bool rope_view = kind == kRappelCamera;
     const bool rope = plays && !scope && rope_view && hud;
     g_rope_view = rope_view;
+    // for the controller's LT and stick (src/common/pad_aim.cpp)
+    if (eon::PadPlays()) {
+        const bool gadget = kernel::R32(bond + 0xD04) || kernel::G<uint8_t>(bond + 0x10F3);
+        const bool foot = !mounted && !gadget && (kind == kFollowCamera || kind == kCoverCamera || rope_view);
+        const bool locked = gadget || AskBond(ctx, bond, kLockedOn) || AskBond(ctx, bond, kAiming);
+        eon::PadAimState(foot, locked, on ? NearTarget(ctx, bond, cam) : 0, NowMs());
+        ctx.ecx = bond;
+    }
     g_rope_aim = rope && (buttons & 2);
     g_rope_turned = rope && (buttons & 3);
     g_crosshair = ((on || rope) && (buttons & 2)) || g_cover_lean;  // while aiming: the right button
@@ -858,7 +899,7 @@ X86_EXTERN_FUNC(EON_ORIG(00149400, 00148C70));
 X86_FUNC(EON_FN(00149400, 00148C70)) {
     uint32_t bond = ctx.ecx;
     uint32_t flags = kernel::R32(bond + 0x1550);
-    if (bond == g_bond && (flags & 0x10) && g_cover_right && !(input::MouseButtons() & 1)) {
+    if (bond == g_bond && (flags & 0x10) && g_cover_right && !(eon::AimButtons() & 1)) {
         kernel::W32(bond + 0x1550, flags & ~0x18u);
         // and the gun as after a shot (+0x328 bit 0x80000, as 0x181250 leaves it), which the lean waits for before
         // fire's next shot (0x1B60E0's step 3): without it the left button fired nothing while he leaned out

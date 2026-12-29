@@ -47,7 +47,7 @@ elseif(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../XboxXBE-Recomp/cmake/XbeRecomp.cmak
     set(SDK ${CMAKE_CURRENT_SOURCE_DIR}/../XboxXBE-Recomp)
 else()
     include(FetchContent)
-    FetchContent_Declare(xbe_sdk GIT_REPOSITORY https://github.com/hk21x/XboxXBERecomp.git GIT_TAG main)
+    FetchContent_Declare(xbe_sdk GIT_REPOSITORY https://github.com/Langeboi/XboxXBERecomp.git GIT_TAG main)
     FetchContent_MakeAvailable(xbe_sdk)
     set(SDK ${xbe_sdk_SOURCE_DIR})
 endif()
@@ -88,4 +88,12 @@ if(WIN32 AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/launcher/icon.ico)
     file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/game_icon.rc "1 ICON \"${CMAKE_CURRENT_SOURCE_DIR}/launcher/icon.ico\"\n")
     target_sources(EoN PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/game_icon.rc)
     target_sources(EoNDriving PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/game_icon.rc)
+endif()
+
+# Couchbox (github.com/Langeboi/couchbox) lists the game by this manifest beside EoN.exe: its programs, its save folder
+# and its pictures
+if(WIN32)
+    foreach(f couchbox.json couchbox-cover.jpg couchbox-hero.jpg)
+        configure_file(couchbox/${f} ${CMAKE_BINARY_DIR}/${f} COPYONLY)
+    endforeach()
 endif()

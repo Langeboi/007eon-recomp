@@ -32,6 +32,8 @@ bool camera_follow = false;  // mouse: the camera swings behind Bond as he moves
 uint32_t aim_sensitivity = 100;  // mouse: the lock's dot and the scope, percent (src/game/mouse.cpp)
 uint32_t aim_raise = 6;      // free aim: the view raised, degrees, so the crosshair sits higher (src/game/free_aim.cpp)
 uint32_t free_aim_sensitivity = 100;  // free aim: the camera while the right button aims, percent of Mouse sensitivity
+extern bool pad_free_aim, pad_aim_slowdown;           // a controller's free aim (src/common/pad_aim.cpp)
+extern uint32_t pad_look_speed, pad_aim_speed;
 extern bool modern_buttons;           // src/common/buttons.cpp
 bool ButtonPictures(uint32_t header, uint32_t palette);  // GameInfo::texture_bound
 void TitleScreen(uint32_t header);                       // src/common/title_screen.cpp (default.xbe's)
@@ -40,7 +42,7 @@ std::vector<achievements::Def> AchievementSet();         // src/common/achieveme
 }
 
 namespace {
-// EON_SKIP_INTRO=1, EON_HIDE_HUD=1, EON_MODERN_BUTTONS, EON_DRIVING60, EON_CAMERA_FOLLOW and EON_SMALL_DOT (0 or 1) and EON_FOV (percent) set those options without a
+// EON_SKIP_INTRO=1, EON_HIDE_HUD=1, EON_MODERN_BUTTONS, EON_DRIVING60, EON_CAMERA_FOLLOW, EON_PAD_AIM and EON_SMALL_DOT (0 or 1) and EON_FOV (percent) set those options without a
 // settings file (the headless harness has none)
 void Init() {
     if (const char* e = std::getenv("EON_SKIP_INTRO"); e && *e == '1') eon::skip_intro = true;
@@ -52,6 +54,7 @@ void Init() {
     if (const char* e = std::getenv("EON_FOV")) eon::fov_percent = uint32_t(std::atoi(e));
     if (const char* e = std::getenv("EON_CAMERA_FOLLOW")) eon::camera_follow = *e == '1';
     if (const char* e = std::getenv("EON_SMALL_DOT")) eon::small_lock_dot = *e == '1';
+    if (const char* e = std::getenv("EON_PAD_AIM")) eon::pad_free_aim = *e == '1';
     if (const char* e = std::getenv("EON_AIM_RAISE")) eon::aim_raise = uint32_t(std::atoi(e));
     if (const char* e = std::getenv("EON_LANGUAGE")) eon::language = uint32_t(std::atoi(e));
     if (const char* e = std::getenv("EON_SUBTITLES")) eon::subtitles = uint32_t(std::atoi(e));  // 1 off, 2 on
@@ -232,12 +235,20 @@ const app::GameInfo app::kGame = {
                  "Free aim: the view raised so the crosshair sits higher on what Bond faces; 0 is the game's view."},
                 {"fov_percent", nullptr, &eon::fov_percent, "Field of view (%)",
                  "On foot, 50 to 150; 100 is the game's. Cutscenes widen too."},
-                {"camera_follow", &eon::camera_follow, nullptr, "Camera follows movement (mouse)",
-                 "With the mouse, the camera swings behind Bond as he moves, as with the controller. Off: only the mouse turns it."},
+                {"camera_follow", &eon::camera_follow, nullptr, "Camera follows movement",
+                 "With the mouse or modern controller aiming, the camera swings behind Bond as he moves, as on the console. Off: only you turn it."},
                 {"aim_sensitivity", nullptr, &eon::aim_sensitivity, "Aim sensitivity (%)",
                  "The mouse moving the lock-on dot and the sniper scope, apart from the camera's Mouse sensitivity; 100 as before."},
                 {"free_aim_sensitivity", nullptr, &eon::free_aim_sensitivity, "Sensitivity while aiming (%)",
                  "Free aim: the camera's mouse sensitivity while the right button aims, as a percent of Mouse sensitivity; 100 is the same."},
+                {"pad_free_aim", &eon::pad_free_aim, nullptr, "Modern aiming (controller)",
+                 "On foot: LT aims over the shoulder, RT fires at the crosshair, the right stick turns the camera directly; click it while aiming to lock on. Off: as on the console."},
+                {"pad_look_speed", nullptr, &eon::pad_look_speed, "Controller camera speed (%)",
+                 "Modern aiming: how fast the right stick turns the camera."},
+                {"pad_aim_speed", nullptr, &eon::pad_aim_speed, "Controller speed while aiming (%)",
+                 "Modern aiming: the camera's speed while LT aims, as a percent of Controller camera speed."},
+                {"pad_aim_slowdown", &eon::pad_aim_slowdown, nullptr, "Aim slowdown on targets (controller)",
+                 "Modern aiming: the right stick slows as the crosshair passes an enemy. It never moves the aim by itself."},
                 {"small_lock_dot", &eon::small_lock_dot, nullptr, "Small round lock-on dot",
                  "The red dot moved over a locked target for head shots: small and round at any resolution. Off: the game's square."},
                 {"hide_hud", &eon::hide_hud, nullptr, "Hide the HUD", "For screenshots; at once, on foot and driving."},

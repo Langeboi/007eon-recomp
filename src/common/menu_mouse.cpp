@@ -17,6 +17,7 @@
 #include "core/log.h"
 #include "kernel/kernel.h"
 #include "kernel/memory.h"
+#include "common/pad_aim.h"
 #include "common/release.h"
 #ifdef _WIN32
 #define NOMINMAX
@@ -239,7 +240,8 @@ static void MenuMouseInner(int port, input::Pad& p) {
     bool menu = now - g_menu_input.load() <= kStale;
     // a scope the right button opened closes on its let go, a tap of the lock: here, as Bond's update (where it was
     // opened) does not run while the scope is up (Harry's log: none from scoping in to letting go)
-    if (eon::scope_by_right && !(held & 2)) {
+    PadAimPoll(p, menu, now);  // a controller's LT, RT and right stick for free aim
+    if (eon::scope_by_right && !(eon::AimButtons() & 2)) {
         eon::scope_by_right = false;
         eon::lock_tap_ms = now;
         LOGR("eon: scope: the right button let go, the lock tapped");

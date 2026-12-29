@@ -31,3 +31,11 @@ settings.toml
 
 # harness frame captures (game imagery)
 /captures/
+
+# game files and anything built from them: never in this public repository
+*.dll
+*.iso
+*.xiso
+*.xbe
+shadercache.bin
+pipelinecache.bin
