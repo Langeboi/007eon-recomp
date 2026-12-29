@@ -282,6 +282,10 @@ launcher:
 
 To remove everything, delete the launcher and its `EoN` folder (keep `play\hdd` if you want your saves).
 
+**Couchbox:** a build from source puts `couchbox.json` and two pictures beside `EoN.exe`, so
+[Couchbox](https://github.com/Langeboi/couchbox) can list the game. For a launcher install, copy the three files from
+`couchbox\` into `play\`.
+
 ## FAQ
 <sup>[(Back to top)](#table-of-contents)</sup>
 

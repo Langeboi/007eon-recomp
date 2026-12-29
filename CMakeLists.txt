@@ -89,3 +89,11 @@ if(WIN32 AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/launcher/icon.ico)
     target_sources(EoN PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/game_icon.rc)
     target_sources(EoNDriving PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/game_icon.rc)
 endif()
+
+# Couchbox (github.com/Langeboi/couchbox) lists the game by this manifest beside EoN.exe: its programs, its save folder
+# and its pictures
+if(WIN32)
+    foreach(f couchbox.json couchbox-cover.jpg couchbox-hero.jpg)
+        configure_file(couchbox/${f} ${CMAKE_BINARY_DIR}/${f} COPYONLY)
+    endforeach()
+endif()
